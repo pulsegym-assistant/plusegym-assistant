@@ -462,13 +462,12 @@
         navTopics: "اختبارات سريعة",
         welcome: "أهلاً بك في مساعد قواعد PulseGym! اسألني عن الاشتراكات، القواعد، التحديثات، أو جرّب الأسئلة السريعة.",
         thinking: "جاري البحث في قواعد النادي...",
-        netError: "تعذر الاتصال بالسيرفر. تأكد أن Docker شغال على المنفذ 8080.",
+        netError: "تعذر الاتصال بالسيرفر. تأكد أن التطبيق شغال على السيرفر.",
         noRules: "بدون rule_ids",
         chips: [
           "ما هي قواعد الاشتراك؟",
           "ما هي التحديثات الجديدة؟",
-          "عندي إصابة في الكتف",
-          "ما سعر قص الشعر داخل الجيم؟"
+          "عندي إصابة في الكتف"
         ],
         c1t: "الاشتراكات والعضوية",
         c1s: "اسأل عن الباقات والخصومات",
@@ -491,13 +490,12 @@
         navTopics: "Quick Tests",
         welcome: "Welcome to PulseGym Rules Assistant! Ask about membership, updates, or test medical/unknown cases.",
         thinking: "Checking gym rules...",
-        netError: "Could not reach backend server on port 8080.",
+        netError: "Could not reach backend server.",
         noRules: "No rule_ids",
         chips: [
           "What are the membership rules?",
           "What are the latest rule updates?",
-          "I have a shoulder injury",
-          "What is the haircut price?"
+          "I have a shoulder injury"
         ],
         c1t: "Membership & Plans",
         c1s: "Ask about plans and discounts",
@@ -579,7 +577,7 @@
       sendBtn.disabled = true;
 
       appendUserMessage(trimmed);
-      const loadingNode = appendBotMessage(i18n[state.lang].thinking, null, null, true);
+      appendBotMessage(i18n[state.lang].thinking, null, null, true);
 
       try {
         const res = await fetch("/ask", {
