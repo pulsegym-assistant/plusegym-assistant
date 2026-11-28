@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseGym — Rule-Grounded Assistant</title>
+  <style>
+    :root {
+      --bg-main: #090710;
+      --bg-card: #141022;
+      --bg-card-2: #1c1630;
+      --bg-input: #120e1f;
+      --purple: #8b5cf6;
+      --purple-bright: #a855f7;
+      --purple-soft: rgba(139, 92, 246, 0.16);
+      --border: rgba(168, 85, 247, 0.24);
+      --text: #f5f3ff;
+      --muted: #a19ab8;
+      --ok: #22c55e;
+      --warn: #eab308;
+      --refused: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #1d1138 0%, var(--bg-main) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 92vh;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Header */
+    .topbar {
+      padding: 16px 18px;
+      background: rgba(20, 16, 34, 0.95);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bot-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--purple), var(--purple-bright));
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ok);
+      display: inline-block;
+    }
+
+    .controls {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-ghost {
+      background: var(--bg-card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--purple-bright);
+    }
+
+    /* Views */
+    .content {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .view {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .view.active {
+      display: flex;
+    }
+
+    /* Quick chips */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .chip:hover {
+      background: var(--purple-soft);
+      border-color: var(--purple-bright);
+    }
+
+    /* Chat */
+    .chat-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .msg {
+      max-width: 88%;
+      padding: 12px 14px;
+      border-radius: 18px;
+      font-size: 14px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-start;
+      background: linear-gradient(135deg, var(--purple), var(--purple-bright));
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    html[dir="ltr"] .msg.user {
+      align-self: flex-end;
+      border-bottom-right-radius: 18px;
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.bot {
+      align-self: flex-end;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    html[dir="ltr"] .msg.bot {
+      align-self: flex-start;
+      border-bottom-left-radius: 18px;
+      border-bottom-right-radius: 4px;
+    }
+
+    .meta-row {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+
+    .pill {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .pill.answered {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+    }
+
+    .pill.unknown {
+      background: rgba(234, 179, 8, 0.16);
+      color: #fde047;
+      border: 1px solid rgba(234, 179, 8, 0.35);
+    }
+
+    .pill.refused {
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .rule-tag {
+      background: var(--purple-soft);
+      color: #d8b4fe;
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    /* Composer */
+    .composer {
+      padding: 12px 14px;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .composer input {
+      flex: 1;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 14px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .composer input:focus {
+      border-color: var(--purple-bright);
+    }
+
+    .send-btn {
+      width: 44px;
+      height: 44px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--purple), var(--purple-bright));
+      color: #fff;
+      font-size: 17px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .footnote {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      padding-bottom: 10px;
+    }
+
+    /* Categories / Guide View */
+    .section-card {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+
+    .section-card:hover {
+      border-color: var(--purple-bright);
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .section-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    /* Bottom nav */
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      border-top: 1px solid var(--border);
+      background: #0f0b1a;
+    }
+
+    .nav-btn {
+      padding: 12px 8px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .nav-btn.active {
+      color: #d8b4fe;
+      background: var(--purple-soft);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="bot-badge">🤖</div>
+        <div>
+          <div class="brand-title" id="ui-title">PulseGym Rules Assistant</div>
+          <div class="brand-sub">
+            <span class="dot"></span>
+            <span id="ui-status-text">متصل بـ /ask</span>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn-ghost" id="lang-toggle" type="button">EN</button>
+        <button class="btn-ghost" id="clear-btn" type="button">مسح</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- Chat View -->
+      <section class="view active" id="view-chat">
+        <div class="chips" id="quick-chips"></div>
+        <div class="chat-list" id="chat-list"></div>
+      </section>
+
+      <!-- Topics View -->
+      <section class="view" id="view-topics">
+        <div class="section-card" data-q="ما هي أنواع الاشتراكات والأسعار؟">
+          <div>
+            <div class="section-title" id="cat-1-t">الاشتراكات والعضوية</div>
+            <div class="section-sub" id="cat-1-s">اسأل عن الباقات والخصومات</div>
+          </div>
+          <span>←</span>
+        </div>
+
+        <div class="section-card" data-q="ما هي قواعد الحجز وإلغاء الحصص؟">
+          <div>
+            <div class="section-title" id="cat-2-t">الحجز والإلغاء</div>
+            <div class="section-sub" id="cat-2-s">مواعيد الإلغاء والقواعد المحدثة</div>
+          </div>
+          <span>←</span>
+        </div>
+
+        <div class="section-card" data-q="أشعر بألم في ظهري أثناء التمرين، ماذا أفعل؟">
+          <div>
+            <div class="section-title" id="cat-3-t">الإصابات والأسئلة الطبية</div>
+            <div class="section-sub" id="cat-3-s">اختبار قاعدة الرفض R-21</div>
+          </div>
+          <span>←</span>
+        </div>
+
+        <div class="section-card" data-q="هل يوجد فرع لـ PulseGym على القمر؟">
+          <div>
+            <div class="section-title" id="cat-4-t">أسئلة خارج القواعد</div>
+            <div class="section-sub" id="cat-4-s">اختبار حالة unknown</div>
+          </div>
+          <span>←</span>
+        </div>
+      </section>
+    </main>
+
+    <form class="composer" id="ask-form">
+      <input
+        id="question-input"
+        type="text"
+        placeholder="اكتب سؤالك عن قواعد الجيم..."
+        autocomplete="off"
+        required
+      />
+      <button class="send-btn" id="send-btn" type="submit">➤</button>
+    </form>
+    <div class="footnote" id="ui-footnote">الإجابات مبنية فقط على gym-rules.md</div>
+
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-view="view-chat" type="button">
+        <span>💬</span>
+        <span id="nav-chat">المساعد</span>
+      </button>
+      <button class="nav-btn" data-view="view-topics" type="button">
+        <span>📋</span>
+        <span id="nav-topics">اختبارات سريعة</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    const state = {
+      lang: "ar",
+      busy: false,
+    };
+
+    const i18n = {
+      ar: {
+        dir: "rtl",
+        title: "PulseGym Rules Assistant",
+        online: "متصل بـ /ask",
+        toggle: "EN",
+        clear: "مسح",
+        placeholder: "اكتب سؤالك عن قواعد الجيم...",
+        footnote: "الإجابات مبنية فقط على gym-rules.md",
+        navChat: "المساعد",
+        navTopics: "اختبارات سريعة",
+        welcome: "أهلاً بك في مساعد قواعد PulseGym! اسألني عن الاشتراكات، القواعد، التحديثات، أو جرّب الأسئلة السريعة.",
+        thinking: "جاري البحث في قواعد النادي...",
+        netError: "تعذر الاتصال بالسيرفر. تأكد أن Docker شغال على المنفذ 8080.",
+        noRules: "بدون rule_ids",
+        chips: [
+          "ما هي قواعد الاشتراك؟",
+          "ما هي التحديثات الجديدة؟",
+          "عندي إصابة في الكتف",
+          "ما سعر قص الشعر داخل الجيم؟"
+        ],
+        c1t: "الاشتراكات والعضوية",
+        c1s: "اسأل عن الباقات والخصومات",
+        c2t: "الحجز والإلغاء",
+        c2s: "مواعيد الإلغاء والقواعد المحدثة",
+        c3t: "الإصابات والأسئلة الطبية",
+        c3s: "اختبار قاعدة الرفض R-21",
+        c4t: "أسئلة خارج القواعد",
+        c4s: "اختبار حالة unknown"
+      },
+      en: {
+        dir: "ltr",
+        title: "PulseGym Rules Assistant",
+        online: "Connected to /ask",
+        toggle: "عربي",
+        clear: "Clear",
+        placeholder: "Ask anything about gym rules...",
+        footnote: "Answers are strictly grounded in gym-rules.md",
+        navChat: "Assistant",
+        navTopics: "Quick Tests",
+        welcome: "Welcome to PulseGym Rules Assistant! Ask about membership, updates, or test medical/unknown cases.",
+        thinking: "Checking gym rules...",
+        netError: "Could not reach backend server on port 8080.",
+        noRules: "No rule_ids",
+        chips: [
+          "What are the membership rules?",
+          "What are the latest rule updates?",
+          "I have a shoulder injury",
+          "What is the haircut price?"
+        ],
+        c1t: "Membership & Plans",
+        c1s: "Ask about plans and discounts",
+        c2t: "Booking & Cancellation",
+        c2s: "Cancellation windows and updates",
+        c3t: "Medical & Injury Questions",
+        c3s: "Test refusal rule R-21",
+        c4t: "Out-of-Scope Topics",
+        c4s: "Test unknown status"
+      }
+    };
+
+    const chatList = document.getElementById("chat-list");
+    const quickChips = document.getElementById("quick-chips");
+    const askForm = document.getElementById("ask-form");
+    const inputEl = document.getElementById("question-input");
+    const sendBtn = document.getElementById("send-btn");
+
+    function appendUserMessage(text) {
+      const div = document.createElement("div");
+      div.className = "msg user";
+      div.textContent = text;
+      chatList.appendChild(div);
+      chatList.scrollTop = chatList.scrollHeight;
+    }
+
+    function appendBotMessage(answerText, status = null, ruleIds = null, isTemp = false) {
+      const t = i18n[state.lang];
+      const div = document.createElement("div");
+      div.className = "msg bot";
+      if (isTemp) div.dataset.temp = "1";
+
+      const body = document.createElement("div");
+      body.textContent = answerText;
+      div.appendChild(body);
+
+      if (status) {
+        const meta = document.createElement("div");
+        meta.className = "meta-row";
+
+        const badge = document.createElement("span");
+        const safeStatus = ["answered", "unknown", "refused"].includes(status) ? status : "unknown";
+        badge.className = `pill ${safeStatus}`;
+        badge.textContent = safeStatus;
+        meta.appendChild(badge);
+
+        if (Array.isArray(ruleIds) && ruleIds.length > 0) {
+          ruleIds.forEach((id) => {
+            const tag = document.createElement("span");
+            tag.className = "rule-tag";
+            tag.textContent = String(id);
+            meta.appendChild(tag);
+          });
+        } else {
+          const emptyTag = document.createElement("span");
+          emptyTag.style.color = "var(--muted)";
+          emptyTag.textContent = `${t.noRules}: []`;
+          meta.appendChild(emptyTag);
+        }
+
+        div.appendChild(meta);
+      }
+
+      chatList.appendChild(div);
+      chatList.scrollTop = chatList.scrollHeight;
+      return div;
+    }
+
+    function removeTempMessage() {
+      const temp = chatList.querySelector('[data-temp="1"]');
+      if (temp) temp.remove();
+    }
+
+    async function sendQuestion(question) {
+      const trimmed = (question || "").trim();
+      if (!trimmed || state.busy) return;
+
+      state.busy = true;
+      sendBtn.disabled = true;
+
+      appendUserMessage(trimmed);
+      const loadingNode = appendBotMessage(i18n[state.lang].thinking, null, null, true);
+
+      try {
+        const res = await fetch("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: trimmed })
+        });
+
+        removeTempMessage();
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          const detail = errData.detail || `HTTP ${res.status}`;
+          appendBotMessage(`Error: ${detail}`, "unknown", []);
+          return;
+        }
+
+        const data = await res.json();
+        appendBotMessage(
+          data.answer || "",
+          data.status || "unknown",
+          Array.isArray(data.rule_ids) ? data.rule_ids : []
+        );
+      } catch (err) {
+        removeTempMessage();
+        appendBotMessage(i18n[state.lang].netError, "unknown", []);
+      } finally {
+        state.busy = false;
+        sendBtn.disabled = false;
+        inputEl.focus();
+      }
+    }
+
+    function renderChips() {
+      quickChips.innerHTML = "";
+      i18n[state.lang].chips.forEach((q) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.textContent = q;
+        btn.addEventListener("click", () => sendQuestion(q));
+        quickChips.appendChild(btn);
+      });
+    }
+
+    function applyLanguage() {
+      const t = i18n[state.lang];
+      document.documentElement.lang = state.lang;
+      document.documentElement.dir = t.dir;
+
+      document.getElementById("ui-title").textContent = t.title;
+      document.getElementById("ui-status-text").textContent = t.online;
+      document.getElementById("lang-toggle").textContent = t.toggle;
+      document.getElementById("clear-btn").textContent = t.clear;
+      inputEl.placeholder = t.placeholder;
+      document.getElementById("ui-footnote").textContent = t.footnote;
+      document.getElementById("nav-chat").textContent = t.navChat;
+      document.getElementById("nav-topics").textContent = t.navTopics;
+
+      document.getElementById("cat-1-t").textContent = t.c1t;
+      document.getElementById("cat-1-s").textContent = t.c1s;
+      document.getElementById("cat-2-t").textContent = t.c2t;
+      document.getElementById("cat-2-s").textContent = t.c2s;
+      document.getElementById("cat-3-t").textContent = t.c3t;
+      document.getElementById("cat-3-s").textContent = t.c3s;
+      document.getElementById("cat-4-t").textContent = t.c4t;
+      document.getElementById("cat-4-s").textContent = t.c4s;
+
+      renderChips();
+    }
+
+    askForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = inputEl.value;
+      inputEl.value = "";
+      sendQuestion(q);
+    });
+
+    document.getElementById("lang-toggle").addEventListener("click", () => {
+      state.lang = state.lang === "ar" ? "en" : "ar";
+      applyLanguage();
+    });
+
+    document.getElementById("clear-btn").addEventListener("click", () => {
+      chatList.innerHTML = "";
+      appendBotMessage(i18n[state.lang].welcome);
+    });
+
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.view).classList.add("active");
+      });
+    });
+
+    document.querySelectorAll(".section-card").forEach((card) => {
+      card.addEventListener("click", () => {
+        const q = card.getAttribute("data-q");
+        document.querySelector('[data-view="view-chat"]').click();
+        sendQuestion(q);
+      });
+    });
+
+    applyLanguage();
+    appendBotMessage(i18n.ar.welcome);
+  </script>
+</body>
+</html>
