@@ -6,10 +6,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-import app.rules_loader as rules_loader_module
-from app.config import settings
-from app.llm_service import GymAssistantService
-from app.schemas import AskRequest, AskResponse
+import rules_loader as rules_loader_module
+from config import settings
+from llm_service import GymAssistantService
+from schemas import AskRequest, AskResponse
 
 app = FastAPI(
     title="PulseGym Assistant API",
@@ -24,8 +24,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parent
 CANDIDATE_FRONTEND_DIRS = [
+    Path("/app"),
+    BASE_DIR,
     Path("/app/frontend"),
     Path("/app/backend/frontend"),
     BASE_DIR / "frontend",
@@ -33,7 +35,7 @@ CANDIDATE_FRONTEND_DIRS = [
 ]
 frontend_dir = next(
     (p for p in CANDIDATE_FRONTEND_DIRS if (p / "index.html").exists()),
-    CANDIDATE_FRONTEND_DIRS[0],
+    BASE_DIR,
 )
 
 if frontend_dir.exists():
@@ -45,6 +47,8 @@ def _resolve_rules_path() -> Path:
     cfg_str = str(raw_cfg).strip()
     candidates = [
         Path(cfg_str) if cfg_str else None,
+        Path("/app/gym-rules.md"),
+        BASE_DIR / "gym-rules.md",
         Path("/app/data/gym-rules.md"),
         Path("/app/backend/data/gym-rules.md"),
         BASE_DIR / "data" / "gym-rules.md",
@@ -53,7 +57,7 @@ def _resolve_rules_path() -> Path:
     for p in candidates:
         if p and p.exists() and p.is_file():
             return p
-    return candidates[1]
+    return BASE_DIR / "gym-rules.md"
 
 
 def _load_rules_safely() -> str:
