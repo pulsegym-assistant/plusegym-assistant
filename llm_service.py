@@ -6,8 +6,8 @@ from typing import Any, Literal
 from google import genai
 from google.genai import types
 
-from app.config import settings
-from app.schemas import AskResponse
+from config import settings
+from schemas import AskResponse
 
 
 def _extract_json_object(raw_text: str) -> dict[str, Any]:
