@@ -1,5 +1,5 @@
 from pathlib import Path
-from app.config import settings
+from config import settings
 
 
 def load_gym_rules(rules_path: Path | None = None) -> str:
