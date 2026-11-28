@@ -9,15 +9,19 @@ def resolve_rules_path() -> Path:
         if p.exists():
             return p
 
+    base_dir = Path(__file__).resolve().parent
     candidates = [
+        Path("/app/gym-rules.md"),
+        base_dir / "gym-rules.md",
+        Path("gym-rules.md"),
         Path("/app/data/gym-rules.md"),
         Path("data/gym-rules.md"),
-        Path(__file__).resolve().parents[2] / "data" / "gym-rules.md",
+        base_dir / "data" / "gym-rules.md",
     ]
     for candidate in candidates:
         if candidate.exists():
             return candidate
-    return candidates[0]
+    return base_dir / "gym-rules.md"
 
 
 class Settings:
